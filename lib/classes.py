@@ -1,7 +1,7 @@
 from imgui_bundle import imgui, imgui_node_editor as ed # type: ignore
 from typing import List, Tuple, Set, TYPE_CHECKING
 import numpy as np
-import visa
+from . import visa
 
 if TYPE_CHECKING:
     from layout import NodeLayout
@@ -252,7 +252,7 @@ class WriteRangeNode(Node):
                 if self.points > 1:
                     self.step = (self.end_value - self.start_value) / (self.points - 1)
             if sv_changed or ev_changed or st_changed or stp_changed or pnt_changed or sw_changed:
-                import state
+                from . import state
                 state.save_state()
 
         layout.add_content(_)

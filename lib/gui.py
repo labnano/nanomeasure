@@ -1,12 +1,10 @@
 import platform
 from imgui_bundle import imgui, immapp, hello_imgui, imgui_node_editor as ed # type: ignore
-from layout import render_node, render_links, create_links, handle_menu, draw_properties as draw_layout_properties
-from classes import ChannelNode
-from utils import make_tab_visible
-import visa
-import measure
-import state
-import plots
+from .layout import render_node, render_links, create_links, handle_menu, draw_properties as draw_layout_properties
+from .classes import ChannelNode
+from .utils import make_tab_visible
+from . import visa, measure, state, plots
+import threading
 
 
 is_first_frame = True
@@ -104,48 +102,54 @@ def gui():
         is_first_frame = False
 
 
-def main():
-    visa.preview_thread = visa.PreviewThread(query_interval_ms=50)
-    visa.preview_thread.start()
+class GuiApp:
+    def __init__(self):
+        self.params = immapp.SimpleRunnerParams(
+            gui,
+            window_title="Nano Measure",
+        ).to_runner_params()
+        self.params.imgui_window_params.enable_viewports = True
+        self.params.fps_idling = hello_imgui.FpsIdling(enable_idling=False)
+        self.params.ini_filename = "save/layout.ini"
+        # Remove this line if negative performance impact is observed
+        self.params.dpi_aware_params = hello_imgui.DpiAwareParams(font_rendering_scale=0.25)
+        self.params.app_window_params.window_geometry.full_screen_mode = hello_imgui.FullScreenMode.full_monitor_work_area
+        editor_config = ed.Config()
+        editor_config.settings_file = "save/nodes.json"
+        # editor_config.navigate_button_index = 2
+        self.addon_params = immapp.AddOnsParams(
+            with_node_editor=True,
+            with_implot=True,
+            with_node_editor_config=editor_config
+        )
 
-    state.load_state()
-    measure.load_measurement()
-    # plots.load_plots()
-    for instrument in visa.find_resources():
-        state.available_channels += [ChannelNode(instrument)]
-    if not state.nodes:
-        for instrument in state.available_channels:
-            state.nodes += [instrument]
+    def run(self, noInteractive=False):
+        from .iteractive import run_interactive_shell
+        if not noInteractive:
+            ipython_thread = threading.Thread(target=run_interactive_shell, args=(self,), daemon=True)
+            ipython_thread.start()
 
-    params = immapp.SimpleRunnerParams(
-        gui,
-        window_title="Nano Measure",
-    ).to_runner_params()
-    params.imgui_window_params.enable_viewports = True
-    params.fps_idling = hello_imgui.FpsIdling(enable_idling=False)
-    params.ini_filename = "save/layout.ini"
-    # Remove this line if negative performance impact is observed
-    params.dpi_aware_params = hello_imgui.DpiAwareParams(font_rendering_scale=0.25)
-    params.app_window_params.window_geometry.full_screen_mode = hello_imgui.FullScreenMode.full_monitor_work_area
-    editor_config = ed.Config()
-    editor_config.settings_file = "save/nodes.json"
-    # editor_config.navigate_button_index = 2
-    addon_params = immapp.AddOnsParams(
-        with_node_editor=True,
-        with_implot=True,
-        with_node_editor_config=editor_config
-    )
-    try:
-        immapp.run(params, addon_params)
-    except KeyboardInterrupt:
+        visa.preview_thread = visa.PreviewThread(query_interval_ms=50)
+        visa.preview_thread.start()
+
+        state.load_state()
+        measure.load_measurement()
+        # plots.load_plots()
+        for instrument in visa.find_resources():
+            state.available_channels += [ChannelNode(instrument)]
+        if not state.nodes:
+            for instrument in state.available_channels:
+                state.nodes += [instrument]
+
+        
+        try:
+            immapp.run(self.params, self.addon_params)
+        except KeyboardInterrupt:
+            if measure.measurement_thread:
+                measure.measurement_thread.stop()
+            pass
+
+        print("Stopping preview thread...")
+        visa.preview_thread.stop()
         if measure.measurement_thread:
-            measure.measurement_thread.stop()
-        pass
-
-    print("Stopping preview thread...")
-    visa.preview_thread.stop()
-    if measure.measurement_thread:
-            measure.measurement_thread.stop()
-
-if __name__ == "__main__":
-    main()
+                measure.measurement_thread.stop()

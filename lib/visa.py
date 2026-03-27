@@ -91,7 +91,7 @@ class Instrument:
 
 def find_resources() -> List[Instrument]:
     resources = []
-    print(rm.list_resources())
+    # print(rm.list_resources())
     for r in rm.list_resources():
         if r.startswith("ASRL"):
             continue

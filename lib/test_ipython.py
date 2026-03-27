@@ -30,6 +30,7 @@ class AppWithIpython:
         c.TerminalInteractiveShell.prompts_class = ClassicPrompt
         c.TerminalInteractiveShell.separate_in = ''
         c.TerminalInteractiveShell.banner1 = banner
+        c.TerminalInteractiveShell.enable_tip = False
         
         start_ipython(argv=[], user_ns={'app': self}, config=c)
         self.runner_params.app_shall_exit = True

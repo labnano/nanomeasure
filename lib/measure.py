@@ -4,13 +4,11 @@ import os
 import numpy as np
 from typing import cast, List, Mapping
 from imgui_bundle import imgui, implot
-from utils import save_file_path
-from classes import WriteRangeNode, WriteConstantNode, Node, Pin, MeasurementNode, ChannelNode, IdProvider
-from utils import generate_dock_binary_tree
+from .utils import save_file_path
+from .classes import WriteRangeNode, WriteConstantNode, Node, Pin, MeasurementNode, ChannelNode, IdProvider
+from .utils import generate_dock_binary_tree
+from . import state, visa, plots
 import time
-import state
-import visa
-import plots
 
 is_measuring = False
 
@@ -392,10 +390,10 @@ class MeasurementThread(threading.Thread):
 
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
-file_path = os.path.join(script_dir, "save", "measurement.pkl")
+file_path = os.path.join(script_dir, "../save", "measurement.pkl")
 def save_measurement():
     global measurement_data
-    with open(file_path, "wb") as f:
+    with open(file_path, "wb+") as f:
         pickle.dump(measurement_data, f)
 
 def load_measurement():

@@ -1,15 +1,15 @@
-import os
+import os, sys
 from imgui_bundle import imgui_node_editor as ed # type: ignore
 from typing import List, Tuple
 import pickle
 
-from classes import Node, ID, ChannelNode
+from .classes import Node, ID, ChannelNode
 
 nodes: List[Node] = []
 
 available_channels: List[ChannelNode] = []
 
-script_dir = os.path.dirname(os.path.abspath(__file__))
+script_dir = os.path.abspath(os.path.dirname(sys.argv[0]))
 file_path = os.path.join(script_dir, "save", "state.pkl")
 def save_state():
     global nodes

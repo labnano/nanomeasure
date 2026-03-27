@@ -1,8 +1,8 @@
 
 from imgui_bundle import imgui, imgui_node_editor as ed, hello_imgui# type: ignore
 from typing import List, Tuple
-from classes import Node, node_classes, ChannelNode
-import state
+from .classes import Node, node_classes, ChannelNode
+from . import state
 
 # editor = te.TextEditor()
 
@@ -202,7 +202,7 @@ def render_node(node: Node) -> ed.NodeId:
 
     rmin, rmax = node_header(node_id, node.title)
     
-    import measure
+    from . import measure
     imgui.begin_disabled(measure.is_measuring)
     layout = NodeLayout(node)
     node.content(layout)
